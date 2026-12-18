@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La Leyenda de Mamo • Aventura de Cumpleaños</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #08130f;
+      --bg-forest: #10251c;
+      --panel: #142e23;
+      --panel-2: #1c3d2f;
+      --gold: #d4af37;
+      --gold-light: #f6e294;
+      --gold-dim: rgba(212, 175, 55, 0.35);
+      --text: #f6f0e2;
+      --muted: #c8bfa8;
+      --rose: #e63950;
+      --emerald: #2ecc71;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top center, rgba(212, 175, 55, 0.16), transparent 52%),
+        linear-gradient(180deg, var(--bg-dark), var(--bg-forest));
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      padding: 14px 12px 64px;
+    }
+
+    .title-font { font-family: 'Cinzel', serif; }
+
+    .app { max-width: 880px; margin: 0 auto; }
+
+    /* HUD */
+    .hud {
+      position: sticky;
+      top: 10px;
+      z-index: 30;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 16px;
+      border: 1.5px solid var(--gold);
+      background: rgba(11, 25, 19, 0.94);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      margin-bottom: 14px;
+    }
+
+    .hud-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .hearts-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(230, 57, 80, 0.14);
+      border: 1px solid rgba(230, 57, 80, 0.55);
+      color: #ffdbe1;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .rupees-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(46, 204, 113, 0.14);
+      border: 1px solid rgba(46, 204, 113, 0.5);
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #c7f9dc;
+    }
+
+    .btn {
+      border: 1px solid var(--gold);
+      background: linear-gradient(180deg, #254e3d, #152f24);
+      color: var(--gold-light);
+      padding: 9px 14px;
+      border-radius: 11px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 0 14px rgba(212, 175, 55, 0.28);
+    }
+
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #f3dc8b, #c59b27);
+      color: #13221a;
+      border-color: #fff2be;
+      font-weight: 700;
+    }
+
+    .btn-danger {
+      background: rgba(230, 57, 80, 0.18);
+      border-color: var(--rose);
+      color: #ffd6dc;
+    }
+
+    .preview-tag {
+      display: none;
+      margin-top: 8px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(212, 175, 55, 0.2);
+      border: 1px solid var(--gold);
+      color: var(--gold-light);
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    /* Mapa de Hyrule */
+    .world-card {
+      border: 1.5px solid var(--gold);
+      border-radius: 20px;
+      overflow: hidden;
+      background: #0b1a14;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5);
+      margin-bottom: 16px;
+    }
+
+    .world-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: linear-gradient(90deg, rgba(22, 48, 38, 0.95), rgba(14, 31, 24, 0.95));
+      border-bottom: 1px solid var(--gold-dim);
+    }
+
+    #world-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      cursor: pointer;
+    }
+
+    /* Panel de nivel seleccionado */
+    .level-panel {
+      border: 1.5px solid var(--gold-dim);
+      border-radius: 18px;
+      padding: 16px;
+      background: var(--panel);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .level-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .lvl-tab {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--gold-dim);
+      background: var(--panel-2);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .lvl-tab.active {
+      border-color: var(--gold);
+      background: rgba(212, 175, 55, 0.22);
+      color: var(--gold-light);
+    }
+
+    .lvl-tab:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .quests-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .quest-btn {
+      text-align: left;
+      padding: 13px;
+      border-radius: 13px;
+      border: 1px solid rgba(243, 220, 139, 0.28);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .quest-btn.done {
+      border-color: var(--emerald);
+      background: rgba(46, 204, 113, 0.12);
+    }
+
+    .quest-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .quest-meta { font-size: 0.78rem; color: var(--gold-light); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 10, 8, 0.86);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.active { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 630px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      border: 1.5px solid var(--gold);
+      background:
+        radial-gradient(circle at top, rgba(212, 175, 55, 0.12), transparent 45%),
+        linear-gradient(180deg, #163026, #0b1913);
+      padding: 20px;
+      position: relative;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .close-x {
+      position: sticky;
+      top: 0;
+      float: right;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--gold);
+      background: rgba(0, 0, 0, 0.45);
+      color: var(--gold-light);
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .dialogue-box {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 12px;
+      border-radius: 15px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--gold-dim);
+      margin-bottom: 14px;
+    }
+
+    .speaker-name {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--gold-light);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .game-area {
+      padding: 14px;
+      border-radius: 15px;
+      background: rgba(8, 18, 14, 0.8);
+      border: 1px solid rgba(243, 220, 139, 0.25);
+      margin-bottom: 12px;
+    }
+
+    /* Rupias hexagonales */
+    .rupee-breakdown {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin: 10px 0;
+    }
+
+    .rupee-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(243, 220, 139, 0.22);
+      font-weight: 700;
+    }
+
+    /* Minijuegos */
+    .ocarina-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+    .note-btn {
+      padding: 14px 6px;
+      border-radius: 12px;
+      border: 1px solid var(--gold);
+      background: #1c3f32;
+      color: var(--gold-light);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .note-btn.active { background: var(--gold); color: #122019; }
+
+    .catch-arena {
+      position: relative;
+      height: 225px;
+      border-radius: 12px;
+      background: radial-gradient(circle at center, #1d4233, #0b1913);
+      overflow: hidden;
+      border: 1px solid var(--gold-dim);
+      margin-top: 10px;
+    }
+    .falling-item {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-size: 1.5rem;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      padding: 5px 8px;
+      cursor: pointer;
+    }
+
+    .memory-grid-3x3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-top: 10px;
+    }
+    .mem-card {
+      height: 76px;
+      border-radius: 12px;
+      border: 1px solid var(--gold-dim);
+      background: #18352a;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .mem-card.revealed, .mem-card.matched {
+      background: #275844;
+      border-color: var(--emerald);
+    }
+
+    .force-bar {
+      width: 100%;
+      height: 28px;
+      border-radius: 999px;
+      background: #0d1c16;
+      border: 1px solid var(--gold);
+      position: relative;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+    .force-zone {
+      position: absolute;
+      top: 0; bottom: 0; left: 38%; width: 24%;
+      background: rgba(46, 204, 113, 0.35);
+      border-left: 2px solid var(--emerald);
+      border-right: 2px solid var(--emerald);
+    }
+    .force-cursor {
+      position: absolute;
+      top: 0; bottom: 0; width: 10px;
+      background: var(--gold-light);
+      border-radius: 4px;
+    }
+
+    /* Arenas de jefes animadas */
+    .boss-stage {
+      position: relative;
+      height: 210px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1.5px solid var(--gold-dim);
+      background:
+        radial-gradient(circle at 50% 25%, rgba(212, 175, 55, 0.16), transparent 60%),
+        linear-gradient(180deg, #1b2f27, #0c1713);
+      margin-bottom: 12px;
+    }
+
+    .boss-actor {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      transition: left 0.35s ease, transform 0.2s ease;
+    }
+
+    .boss-actor.shielded { filter: drop-shadow(0 0 12px rgba(52, 152, 219, 0.85)); }
+    .boss-actor.vulnerable { filter: drop-shadow(0 0 14px rgba(246, 226, 148, 0.95)); }
+
+    .hero-actor {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      transition: left 0.25s ease;
+    }
+
+    .boss-hazard {
+      position: absolute;
+      top: 72px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ff8596, #c91834);
+      box-shadow: 0 0 12px rgba(230, 57, 80, 0.9);
+      transform: translateX(-50%);
+    }
+
+    .ticket-card {
+      padding: 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #fff8e7, #f3e0be);
+      color: #2b1d14;
+      border: 2px dashed #a82436;
+      margin: 12px 0;
+    }
+
+    .inv-list { display: grid; gap: 10px; margin-top: 8px; }
+    .inv-item {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--gold-dim);
+    }
+
+    .footer-actions {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 120;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #132920;
+      border: 1px solid var(--gold);
+      color: var(--gold-light);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      z-index: 130;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app">
+    <header class="hud">
+      <div class="hud-group">
+        <span class="title-font" style="color:var(--gold-light);font-weight:700;">Mamo</span>
+        <button class="hearts-btn" id="btn-heart-shop" title="Tienda de corazones">
+          <span id="hud-hearts">❤️❤️❤️</span>
+          <span style="font-size:0.74rem;font-weight:700;">+Tienda</span>
+        </button>
+        <div class="rupees-pill">
+          <span id="hud-rupee-icon"></span>
+          <span id="hud-rupees">0</span> rupias
+        </div>
+      </div>
+      <div class="hud-group">
+        <button class="btn" id="btn-inventory">🎒 Inventario</button>
+        <button class="btn btn-gold" id="btn-ceremony" style="display:none;">👑 Ceremonia Final</button>
+      </div>
+    </header>
+
+    <section class="world-card">
+      <div class="world-top">
+        <div>
+          <div class="title-font" style="color:var(--gold-light);font-size:1.1rem;">Mapa de Hyrule • La Aventura de Mamo</div>
+          <div style="font-size:0.82rem;color:var(--muted);" id="world-caption">Toca a Zelda para escuchar la bienvenida o selecciona una zona del camino.</div>
+        </div>
+        <button class="btn" id="btn-welcome">💬 Saludo de Zelda</button>
+      </div>
+      <canvas id="world-canvas" width="960" height="540"></canvas>
+      <div style="padding:0 14px 12px;">
+        <div class="preview-tag" id="preview-tag">MODO REVISIÓN ACTIVO (Todo desbloqueado • Sin guardar)</div>
+      </div>
+    </section>
+
+    <section class="level-panel">
+      <div class="level-tabs" id="level-tabs"></div>
+      <div class="quests-grid" id="quests-grid"></div>
+    </section>
+
+    <div class="footer-actions">
+      <button class="btn btn-danger" id="btn-reset">Reiniciar partida</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal">
+      <button class="close-x" id="close-modal" aria-label="Cerrar">✕</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const FORCE_PREVIEW = true;
+    const isPreviewMode = FORCE_PREVIEW || new URLSearchParams(window.location.search).get("preview") === "true";
+    const STORAGE_KEY = "aventura_mamo_zelda_v2";
+    const WRAP_URL = "https://example.com/wrapped-mamo"; // Reemplaza por el enlace real de tu Wrapped
+
+    const RUPEE_META = {
+      green:  { value: 1,   label: "Verde",    fill: "#2ecc71", stroke: "#145a32" },
+      blue:   { value: 5,   label: "Azul",     fill: "#3498db", stroke: "#1b4f72" },
+      red:    { value: 20,  label: "Roja",     fill: "#e74c3c", stroke: "#78281f" },
+      purple: { value: 50,  label: "Púrpura",  fill: "#9b59b6", stroke: "#4a235a" },
+      silver: { value: 100, label: "Plateada", fill: "#dce3e8", stroke: "#5d6d7e" },
+      gold:   { value: 300, label: "Dorada",   fill: "#f5c518", stroke: "#7d6608" }
+    };
+
+    function rupeeSvg(color, size = 24) {
+      const m = RUPEE_META[color] || RUPEE_META.green;
+      return `
+        <svg viewBox="0 0 32 36" width="${size}" height="${size}" aria-hidden="true">
+          <polygon points="16,2 30,10 30,26 16,34 2,26 2,10" fill="${m.fill}" stroke="${m.stroke}" stroke-width="2.5"/>
+          <polygon points="16,8 24,13 24,23 16,28 8,23 8,13" fill="rgba(255,255,255,0.22)"/>
+        </svg>
+      `;
+    }
+
+    function portraitSvg(character, size = 64) {
+      if (character === "zelda") {
+        return `<svg viewBox="0 0 80 80" width="${size}" height="${size}">
+          <circle cx="40" cy="40" r="38" fill="#1d3b52" stroke="#f6e294" stroke-width="2.5"/>
+          <path d="M18 68 C22 50, 58 50, 62 68 Z" fill="#6b46c1"/>
+          <path d="M22 28 C25 14, 55 14, 58 28 L63 54 L17 54 Z" fill="#f4d06f"/>
+          <polygon points="40,12 45,23 35,23" fill="#ffd43b"/>
+          <circle cx="40" cy="41" r="16" fill="#fbe0cc"/>
+          <circle cx="34" cy="40" r="2.6" fill="#2b4c7e"/>
+          <circle cx="46" cy="40" r="2.6" fill="#2b4c7e"/>
+          <path d="M35 49 Q40 53 45 49" stroke="#b0415c" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </svg>`;
+      }
+      if (character === "navi") {
+        return `<svg viewBox="0 0 80 80" width="${size}" height="${size}">
+          <circle cx="40" cy="40" r="38" fill="#123442" stroke="#7ce8ff" stroke-width="2.5"/>
+          <ellipse cx="22" cy="38" rx="12" ry="18" fill="#d9f9ff" opacity="0.85"/>
+          <ellipse cx="58" cy="38" rx="12" ry="18" fill="#d9f9ff" opacity="0.85"/>
+          <circle cx="40" cy="42" r="15" fill="#5ce1ff"/>
+          <circle cx="40" cy="42" r="7" fill="#ffffff"/>
+        </svg>`;
+      }
+      if (character === "gibdo") {
+        return `<svg viewBox="0 0 80 80" width="${size}" height="${size}">
+          <circle cx="40" cy="40" r="38" fill="#3a2a1d" stroke="#e5b84b" stroke-width="2.5"/>
+          <polygon points="24,25 40,10 56,25" fill="#f5c518"/>
+          <ellipse cx="40" cy="46" rx="22" ry="20" fill="#c79f68"/>
+          <circle cx="32" cy="43" r="4" fill="#ff3b30"/>
+          <circle cx="48" cy="43" r="4" fill="#ff3b30"/>
+          <path d="M29 56 Q40 48 51 56" stroke="#4a2e1b" stroke-width="3" fill="none"/>
+        </svg>`;
+      }
+      if (character === "darklink") {
+        return `<svg viewBox="0 0 80 80" width="${size}" height="${size}">
+          <circle cx="40" cy="40" r="38" fill="#181224" stroke="#b565ff" stroke-width="2.5"/>
+          <path d="M20 68 C24 52, 56 52, 60 68 Z" fill="#1f1a2e"/>
+          <path d="M22 30 Q40 10 60 32 L54 44 L26 44 Z" fill="#2a2140"/>
+          <circle cx="40" cy="42" r="15" fill="#241c33"/>
+          <circle cx="34" cy="40" r="3" fill="#ff2e63"/>
+          <circle cx="46" cy="40" r="3" fill="#ff2e63"/>
+        </svg>`;
+      }
+      if (character === "bongobongo") {
+        return `<svg viewBox="0 0 80 80" width="${size}" height="${size}">
+          <circle cx="40" cy="40" r="38" fill="#2b1724" stroke="#ff758f" stroke-width="2.5"/>
+          <ellipse cx="40" cy="44" rx="25" ry="18" fill="#5e3a52"/>
+          <circle cx="40" cy="44" r="9" fill="#ff2e63"/>
+          <circle cx="40" cy="44" r="3.5" fill="#fff0f3"/>
+          <circle cx="18" cy="54" r="8" fill="#8d5b7a"/>
+          <circle cx="62" cy="54" r="8" fill="#8d5b7a"/>
+        </svg>`;
+      }
+      // Link / Mamo
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}">
+        <circle cx="40" cy="40" r="38" fill="#163b2b" stroke="#2ecc71" stroke-width="2.5"/>
+        <path d="M18 68 C22 52, 58 52, 62 68 Z" fill="#27ae60"/>
+        <path d="M20 34 Q38 10 64 26 L53 40 L24 40 Z" fill="#2ecc71"/>
+        <circle cx="40" cy="43" r="15" fill="#fbe0cc"/>
+        <circle cx="34" cy="42" r="2.6" fill="#2c7a4b"/>
+        <circle cx="46" cy="42" r="2.6" fill="#2c7a4b"/>
+        <path d="M35 50 Q40 54 45 50" stroke="#8a4b38" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+    const RESCUE_QUESTIONS = [
+      { q: "¿Dónde nos conocimos?", options: ["Yendo a una fiesta", "En la universidad", "En un café"], ans: 0 },
+      { q: "¿Cuántos viajes hemos hecho juntos?", options: ["Dos viajes", "Cinco viajes", "Ninguno"], ans: 0 },
+      { q: "¿Cuál será nuestro próximo viaje?", options: ["Medellín", "Cartagena", "Santa Marta"], ans: 0 },
+      { q: "¿Dónde celebramos nuestro primer aniversario?", options: ["En Termales", "En un cine", "En un parque"], ans: 0 }
+    ];
+
+    const TIMELINE_EVENTS = [
+      { id: "coffee", label: "☕ Cita en Coffee parche" },
+      { id: "salento", label: "🌴 Viaje a Salento" },
+      { id: "bday21", label: "🎂 Tu cumpleaños #21" },
+      { id: "termales", label: "♨️ Escapada a termales (1.er aniversario)" }
+    ];
+
+    const LEVELS = [
+      {
+        id: 1,
+        short: "Nivel 1 • Bosque",
+        name: "Nivel 1: El Bosque y el Anillo de la Cena",
+        bossId: "gibdo",
+        bossName: "Reina Gibdo",
+        prizeTitle: "Ticket para almorzar en Crepes",
+        prizeDetail: "Válido por un almuerzo juntos en Crepes & Waffles.",
+        betPrompt: "Antes de enfrentar a Reina Gibdo, Mamo, ¿qué crees que se esconde detrás de este festín?",
+        betOptions: ["Un postre", "Una malteada con pastelitos", "Un café o comida"],
+        zeldaVictory: "Has cruzado el bosque con valor, Mamo. Que este ticket selle nuestra mesa y cada instante compartido.",
+        quests: [
+          {
+            id: "1-1", title: "1.1 Melodía del Bosque", type: "saria",
+            clueCost: 50, clueText: "Es algo que se come caliente o frío y se comparte en mesa.",
+            rewards: { green: 3, blue: 3, red: 3 },
+            speaker: "navi", intro: "¡Escucha la canción de Saria y repítela en la ocarina, Mamo!"
+          },
+          {
+            id: "1-2", title: "1.2 Cosecha de Ingredientes", type: "ingredients",
+            clueCost: 200, clueText: "Tiene mil combinaciones dulces o saladas.",
+            rewards: { purple: 3, silver: 1 },
+            speaker: "navi", intro: "¡Atrapa 6 ingredientes dulces o salados y esquiva las bombas!"
+          },
+          {
+            id: "1-3", title: "1.3 Jefe: Reina Gibdo", type: "boss_gibdo",
+            clueCost: 0, clueText: "", rewards: { gold: 1 },
+            speaker: "gibdo", intro: "¡Esquiva las ráfagas de arena y ataca cuando baje su escudo!"
+          }
+        ]
+      },
+      {
+        id: 2,
+        short: "Nivel 2 • Forja",
+        name: "Nivel 2: La Forja del Templo",
+        bossId: "darklink",
+        bossName: "Dark Link",
+        prizeTitle: "Tarjeta de regalo • $100.000 COP para el gym",
+        prizeDetail: "Presupuesto de $100.000 COP para que elijas algo para tu entrenamiento.",
+        betPrompt: "Dark Link bloquea el paso. Haz tu apuesta sobre qué equipo forjaremos:",
+        betOptions: ["Camiseta", "Medias o straps", "Gorra o termo"],
+        zeldaVictory: "Ni tu propia sombra pudo detenerte, Mamo. Toma este vale de $100.000 COP y elige tu próxima armadura.",
+        quests: [
+          {
+            id: "2-1", title: "2.1 Medidor de Fuerza", type: "force",
+            clueCost: 50, clueText: "Te acompaña cuando sudas la camiseta.",
+            rewards: { green: 3, blue: 3, red: 3 },
+            speaker: "navi", intro: "¡Detén el cursor en la zona dorada 3 veces!"
+          },
+          {
+            id: "2-2", title: "2.2 Memoria de Símbolos (3×3)", type: "memory",
+            clueCost: 200, clueText: "Te podría sumar estilo a tu vida saludable.",
+            rewards: { purple: 3, silver: 1 },
+            speaker: "navi", intro: "¡Encuentra las 4 parejas de reliquias de Hyrule en el tablero 3×3!"
+          },
+          {
+            id: "2-3", title: "2.3 Jefe: Dark Link", type: "boss_darklink",
+            clueCost: 0, clueText: "", rewards: { gold: 1 },
+            speaker: "darklink", intro: "¡Mide el duelo y golpea cuando tu sombra quede descubierta!"
+          }
+        ]
+      },
+      {
+        id: 3,
+        short: "Nivel 3 • Santuario",
+        name: "Nivel 3: El Santuario del Tiempo",
+        bossId: "bongobongo",
+        bossName: "Bongo Bongo",
+        prizeTitle: "Wrapped de Nuestra Relación",
+        prizeDetail: "Acceso desbloqueado al resumen especial de nuestra historia.",
+        betPrompt: "Última encrucijada antes de Bongo Bongo. ¿Qué guardará el cierre?",
+        betOptions: ["Una canción", "Un regalo a mano", "Un regalo virtual"],
+        zeldaVictory: "El tiempo ha cedido ante tu coraje, Mamo. Nuestra crónica está completa y el portal del Wrapped te aguarda.",
+        quests: [
+          {
+            id: "3-1", title: "3.1 Eco del Reloj", type: "timeline",
+            clueCost: 50, clueText: "No pesa nada, pero guarda todos nuestros capítulos.",
+            rewards: { green: 3, blue: 3, red: 3 },
+            speaker: "navi", intro: "¡Ordena nuestros 4 momentos del más antiguo al más reciente!"
+          },
+          {
+            id: "3-2", title: "3.2 Rompecabezas de Trifuerza", type: "triforce",
+            clueCost: 200, clueText: "Es el cierre oficial de esta aventura de cumpleaños.",
+            rewards: { purple: 3, silver: 1 },
+            speaker: "navi", intro: "¡Alinea los 3 fragmentos de la Trifuerza a 0°!"
+          },
+          {
+            id: "3-3", title: "3.3 Jefe: Bongo Bongo (3 Rounds)", type: "boss_bongobongo",
+            clueCost: 0, clueText: "", rewards: { gold: 1 },
+            speaker: "bongobongo", intro: "¡Tres rounds decisivos: ritmo, esquive y golpe final!"
+          }
+        ]
+      }
+    ];
+
+    function defaultState() {
+      return { hearts: 3, rupees: 0, completed: [], clues: [], prizes: [], bets: {} };
+    }
+
+    function loadState() {
+      if (isPreviewMode) return defaultState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+      } catch { return defaultState(); }
+    }
+
+    let state = loadState();
+    let activeLevelIndex = 0;
+
+    function saveState() {
+      if (isPreviewMode) return;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function calcRewardTotal(rewards) {
+      return Object.entries(rewards).reduce((s, [k, n]) => s + (RUPEE_META[k]?.value || 0) * n, 0);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => { el.style.display = "none"; }, 2600);
+    }
+
+    // Audio Web Audio API
+    let audioCtx = null;
+    function playTone(freq, dur = 0.24, delay = 0, type = "triangle") {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      const t0 = audioCtx.currentTime + delay;
+      gain.gain.setValueAtTime(0.001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.14, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.03);
+    }
+
+    function playItemFanfare() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.18, i * 0.11));
+    }
+
+    function playEpicCeremonyFanfare() {
+      const notes = [
+        [392.00, 0.18, 0.00], [523.25, 0.18, 0.16], [659.25, 0.22, 0.32],
+        [783.99, 0.38, 0.52], [659.25, 0.16, 0.94], [783.99, 0.55, 1.12]
+      ];
+      notes.forEach(([f, d, t]) => playTone(f, d, t, "sawtooth"));
+    }
+
+    function renderHUD() {
+      const h = Math.max(0, Math.min(3, state.hearts));
+      document.getElementById("hud-hearts").textContent = "❤️".repeat(h) + "🖤".repeat(3 - h);
+      document.getElementById("hud-rupees").textContent = state.rupees;
+      document.getElementById("hud-rupee-icon").innerHTML = rupeeSvg("green", 20);
+      document.getElementById("preview-tag").style.display = isPreviewMode ? "inline-block" : "none";
+      const canCeremony = isPreviewMode || state.completed.includes("3-3");
+      document.getElementById("btn-ceremony").style.display = canCeremony ? "inline-block" : "none";
+    }
+
+    function isLevelUnlocked(li) {
+      if (isPreviewMode || li === 0) return true;
+      return state.completed.includes(LEVELS[li - 1].quests[2].id);
+    }
+
+    function isQuestUnlocked(li, qi) {
+      if (isPreviewMode) return true;
+      if (!isLevelUnlocked(li)) return false;
+      if (qi === 0) return true;
+      return state.completed.includes(LEVELS[li].quests[qi - 1].id);
+    }
+
+    // Mapa interactivo en canvas
+    const worldCanvas = document.getElementById("world-canvas");
+    const wctx = worldCanvas.getContext("2d");
+    const MAP_NODES = [
+      { li: 0, x: 250, y: 315, label: "Bosque" },
+      { li: 1, x: 520, y: 205, label: "Forja" },
+      { li: 2, x: 780, y: 310, label: "Santuario" }
+    ];
+
+    function drawWorld(time = 0) {
+      const w = worldCanvas.width, h = worldCanvas.height;
+      wctx.clearRect(0, 0, w, h);
+
+      // Cielo y ruinas
+      const grad = wctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#14352a");
+      grad.addColorStop(1, "#0a1913");
+      wctx.fillStyle = grad;
+      wctx.fillRect(0, 0, w, h);
+
+      // Camino de piedra
+      wctx.strokeStyle = "#d4af37";
+      wctx.lineWidth = 8;
+      wctx.setLineDash([14, 10]);
+      wctx.beginPath();
+      wctx.moveTo(110, 415);
+      wctx.lineTo(250, 315);
+      wctx.lineTo(520, 205);
+      wctx.lineTo(780, 310);
+      wctx.stroke();
+      wctx.setLineDash([]);
+
+      // Plaza inicial (Castillo / Zelda)
+      wctx.fillStyle = "#224a3b";
+      wctx.beginPath();
+      wctx.arc(110, 415, 42, 0, Math.PI * 2);
+      wctx.fill();
+      wctx.strokeStyle = "#f6e294";
+      wctx.lineWidth = 2.5;
+      wctx.stroke();
+      wctx.fillStyle = "#f6e294";
+      wctx.font = "bold 14px 'Cinzel', serif";
+      wctx.fillText("Plaza Zelda", 64, 474);
+
+      // Nodos de niveles
+      MAP_NODES.forEach((n) => {
+        const unlocked = isLevelUnlocked(n.li);
+        const selected = activeLevelIndex === n.li;
+        wctx.fillStyle = unlocked ? (selected ? "#f5c518" : "#2ecc71") : "#3c4a44";
+        wctx.beginPath();
+        wctx.arc(n.x, n.y, selected ? 26 : 21, 0, Math.PI * 2);
+        wctx.fill();
+        wctx.strokeStyle = "#fff4c2";
+        wctx.lineWidth = 2;
+        wctx.stroke();
+
+        wctx.fillStyle = "#f6f0e2";
+        wctx.font = "600 15px 'Plus Jakarta Sans', sans-serif";
+        wctx.fillText(`${unlocked ? "" : "🔒 "}${n.label}`, n.x - 36, n.y + 44);
+      });
+
+      // Mamo (Link) flotando sutilmente en el nodo activo
+      const target = MAP_NODES[activeLevelIndex] || MAP_NODES[0];
+      const bob = Math.sin(time / 280) * 5;
+      wctx.fillStyle = "#2ecc71";
+      wctx.beginPath();
+      wctx.arc(target.x, target.y - 38 + bob, 11, 0, Math.PI * 2);
+      wctx.fill();
+      wctx.fillStyle = "#7ce8ff";
+      wctx.beginPath();
+      wctx.arc(target.x + 22, target.y - 52 - bob, 5, 0, Math.PI * 2);
+      wctx.fill();
+
+      requestAnimationFrame(drawWorld);
+    }
+
+    worldCanvas.addEventListener("click", (e) => {
+      const rect = worldCanvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (worldCanvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (worldCanvas.height / rect.height);
+      const hit = MAP_NODES.find((n) => Math.hypot(x - n.x, y - n.y) < 42);
+      if (hit) {
+        if (!isLevelUnlocked(hit.li)) {
+          showToast("Completa el nivel anterior para abrir esta zona");
+          return;
+        }
+        activeLevelIndex = hit.li;
+        renderLevelTabs();
+        renderQuests();
+      }
+    });
+
+    function renderLevelTabs() {
+      const tabs = document.getElementById("level-tabs");
+      tabs.innerHTML = "";
+      LEVELS.forEach((lvl, idx) => {
+        const unlocked = isLevelUnlocked(idx);
+        const b = document.createElement("button");
+        b.className = `lvl-tab ${idx === activeLevelIndex ? "active" : ""}`;
+        b.disabled = !unlocked;
+        b.textContent = `${unlocked ? "" : "🔒 "}${lvl.short}`;
+        b.addEventListener("click", () => {
+          activeLevelIndex = idx;
+          renderLevelTabs();
+          renderQuests();
+        });
+        tabs.appendChild(b);
+      });
+    }
+
+    function renderQuests() {
+      const lvl = LEVELS[activeLevelIndex];
+      const grid = document.getElementById("quests-grid");
+      grid.innerHTML = "";
+      lvl.quests.forEach((q, qi) => {
+        const unlocked = isQuestUnlocked(activeLevelIndex, qi);
+        const done = state.completed.includes(q.id);
+        const btn = document.createElement("button");
+        btn.className = `quest-btn ${done ? "done" : ""}`;
+        btn.disabled = !unlocked;
+        btn.innerHTML = `
+          <strong>${q.title}</strong>
+          <span class="quest-meta">${done ? "✅ Superado" : unlocked ? "▶ Entrar" : "🔒 Bloqueado"} • +${calcRewardTotal(q.rewards)} rupias</span>
+        `;
+        btn.addEventListener("click", () => openQuestModal(lvl, q));
+        grid.appendChild(btn);
+      });
+    }
+
+    // Modal
+    const backdrop = document.getElementById("modal-backdrop");
+    const modalBody = document.getElementById("modal-body");
+    function openModal(html) { modalBody.innerHTML = html; backdrop.classList.add("active"); }
+    function closeModal() {
+      backdrop.classList.remove("active");
+      clearInterval(window._gameInterval);
+      clearTimeout(window._bossTimer);
+    }
+    document.getElementById("close-modal").addEventListener("click", closeModal);
+    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
+
+    function openWelcomeModal() {
+      openModal(`
+        <div class="dialogue-box">
+          ${portraitSvg("zelda", 72)}
+          <div>
+            <div class="speaker-name">Princesa Zelda</div>
+            <p>"Bienvenido a Hyrule, Mamo. Navi guiará tus pasos por el Bosque, la Forja y el Santuario. Reúne rupias, canjea pistas y vence a cada guardián para reclamar tus regalos."</p>
+          </div>
+        </div>
+        <div class="dialogue-box">
+          ${portraitSvg("navi", 60)}
+          <div>
+            <div class="speaker-name">Navi</div>
+            <p>"¡Hey, Mamo! Toca el botón <strong>+Tienda</strong> en los corazones si quieres comprar vidas por 300 rupias."</p>
+          </div>
+        </div>
+      `);
+    }
+
+    function openHeartShopModal() {
+      openModal(`
+        <h2 class="title-font" style="color:var(--gold-light);margin-bottom:8px;">❤️ Tienda de Corazones</h2>
+        <p style="margin-bottom:12px;">Corazones actuales: <strong>${state.hearts} / 3</strong> • Rupias: <strong>${state.rupees}</strong></p>
+        <button class="btn btn-gold" id="buy-one-heart" ${state.hearts >= 3 || (!isPreviewMode && state.rupees < 300) ? "disabled" : ""}>
+          Comprar 1 corazón (300 rupias)
+        </button>
+      `);
+      const btn = document.getElementById("buy-one-heart");
+      if (btn) {
+        btn.addEventListener("click", () => {
+          if (state.hearts >= 3) return;
+          if (!isPreviewMode) {
+            if (state.rupees < 300) return;
+            state.rupees -= 300;
+          }
+          state.hearts++;
+          saveState();
+          renderHUD();
+          showToast("❤️ ¡Corazón recargado!");
+          openHeartShopModal();
+        });
+      }
+    }
+
+    function damageHeart(onRetry) {
+      if (isPreviewMode) { showToast("Modo revisión: sin pérdida de vida"); return; }
+      state.hearts = Math.max(0, state.hearts - 1);
+      saveState();
+      renderHUD();
+      if (state.hearts <= 0) {
+        openRescueModal(onRetry);
+      } else {
+        showToast("💔 ¡Perdiste un corazón!");
+      }
+    }
+
+    function openRescueModal(onRetry) {
+      const q = RESCUE_QUESTIONS[Math.floor(Math.random() * RESCUE_QUESTIONS.length)];
+      openModal(`
+        <h2 class="title-font" style="color:var(--rose);margin-bottom:8px;">Sin corazones</h2>
+        <p style="margin-bottom:12px;">Para obtener una vida, Mamo, escoge una opción:</p>
+        <div class="game-area">
+          <button class="btn btn-gold" id="rescue-rupees" ${state.rupees < 300 ? "disabled" : ""}>
+            Gastar 300 rupias (+1 ❤️)
+          </button>
+        </div>
+        <div class="game-area">
+          <p style="font-weight:700;margin-bottom:8px;">${q.q}</p>
+          <div style="display:grid;gap:8px;">
+            ${q.options.map((o, i) => `<button class="btn rescue-opt" data-i="${i}">${o}</button>`).join("")}
+          </div>
+        </div>
+      `);
+      const rb = document.getElementById("rescue-rupees");
+      if (rb) rb.addEventListener("click", () => {
+        if (state.rupees < 300) return;
+        state.rupees -= 300;
+        state.hearts = 1;
+        saveState();
+        renderHUD();
+        closeModal();
+        if (onRetry) onRetry();
+      });
+      modalBody.querySelectorAll(".rescue-opt").forEach((b) => {
+        b.addEventListener("click", () => {
+          if (Number(b.dataset.i) === q.ans) {
+            state.hearts = 1;
+            saveState();
+            renderHUD();
+            closeModal();
+            showToast("💚 ¡Respuesta correcta! +1 ❤️");
+            if (onRetry) onRetry();
+          } else {
+            showToast("Intenta otra pregunta");
+            openRescueModal(onRetry);
+          }
+        });
+      });
+    }
+
+    function completeQuest(lvl, q) {
+      clearInterval(window._gameInterval);
+      clearTimeout(window._bossTimer);
+      const gained = calcRewardTotal(q.rewards);
+      if (!isPreviewMode) {
+        if (!state.completed.includes(q.id)) state.completed.push(q.id);
+        state.rupees += gained;
+        saveState();
+      }
+      renderHUD();
+      renderLevelTabs();
+      renderQuests();
+      playItemFanfare();
+
+      const chipsHtml = Object.entries(q.rewards)
+        .map(([color, count]) => `<div class="rupee-chip">${rupeeSvg(color, 24)} = ${count}</div>`)
+        .join("");
+
+      const existingClue = state.clues.find((c) => c.id === q.id);
+      let extra = "";
+
+      if (q.clueCost > 0 && q.clueText) {
+        extra += `
+          <div class="game-area" id="clue-box">
+            ${existingClue
+              ? `<p style="color:var(--gold-light);">🕵️ Pista en inventario: <strong>"${existingClue.text}"</strong></p>`
+              : `<p style="margin-bottom:8px;">Canjear pista por <strong>${q.clueCost} rupias</strong>:</p>
+                 <button class="btn btn-gold" id="btn-trade-clue" ${!isPreviewMode && state.rupees < q.clueCost ? "disabled" : ""}>Canjear pista</button>`
+            }
+          </div>
+        `;
+      }
+
+      const isBoss = q.type.startsWith("boss_");
+      if (isBoss) {
+        if (!isPreviewMode && !state.prizes.some((p) => p.level === lvl.id)) {
+          state.prizes.push({ level: lvl.id, title: lvl.prizeTitle, detail: lvl.prizeDetail });
+          saveState();
+        }
+        const betIdx = state.bets[lvl.id];
+        const betTxt = betIdx !== undefined ? lvl.betOptions[betIdx] : "Sin apuesta";
+        extra += `
+          <div class="dialogue-box">
+            ${portraitSvg("zelda", 68)}
+            <div>
+              <div class="speaker-name">Princesa Zelda</div>
+              <p>"${lvl.zeldaVictory}"</p>
+            </div>
+          </div>
+          <div class="ticket-card">
+            <div style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.12em;">Recompensa desbloqueada</div>
+            <h3 style="margin:4px 0;">${lvl.prizeTitle}</h3>
+            <p style="font-size:0.9rem;">${lvl.prizeDetail}</p>
+            <p style="font-size:0.82rem;margin-top:6px;">Tu apuesta: <strong>${betTxt}</strong></p>
+          </div>
+        `;
+      }
+
+      openModal(`
+        <div class="speaker-name">¡Prueba superada!</div>
+        <h2 class="title-font" style="margin-bottom:6px;">${q.title}</h2>
+        <p>Total ganado: <strong>+${gained} rupias</strong></p>
+        <div class="rupee-breakdown">${chipsHtml}</div>
+        ${extra}
+        <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn" id="btn-done-ok">Continuar</button>
+          ${lvl.id === 3 && isBoss ? `<button class="btn btn-gold" id="btn-go-cer">👑 Ir a la Ceremonia Final</button>` : ""}
+        </div>
+      `);
+
+      const tb = document.getElementById("btn-trade-clue");
+      if (tb) tb.addEventListener("click", () => {
+        if (!isPreviewMode && state.rupees < q.clueCost) return;
+        if (!isPreviewMode) state.rupees -= q.clueCost;
+        const clue = { id: q.id, level: lvl.id, text: q.clueText };
+        state.clues.push(clue);
+        saveState();
+        renderHUD();
+        document.getElementById("clue-box").innerHTML = `<p style="color:var(--gold-light);">🕵️ Pista guardada en inventario: <strong>"${clue.text}"</strong></p>`;
+        showToast("Pista desbloqueada");
+      });
+
+      document.getElementById("btn-done-ok").addEventListener("click", closeModal);
+      const gc = document.getElementById("btn-go-cer");
+      if (gc) gc.addEventListener("click", openCeremonyModal);
+    }
+
+    function openQuestModal(lvl, q) {
+      if (q.type.startsWith("boss_") && state.bets[lvl.id] === undefined && !isPreviewMode) {
+        openModal(`
+          <div class="dialogue-box">
+            ${portraitSvg(lvl.bossId, 68)}
+            <div>
+              <div class="speaker-name">${lvl.bossName}</div>
+              <p>${lvl.betPrompt}</p>
+            </div>
+          </div>
+          <div style="display:grid;gap:8px;">
+            ${lvl.betOptions.map((o, i) => `<button class="btn bet-pick" data-i="${i}">${o}</button>`).join("")}
+          </div>
+        `);
+        modalBody.querySelectorAll(".bet-pick").forEach((b) => b.addEventListener("click", () => {
+          state.bets[lvl.id] = Number(b.dataset.i);
+          saveState();
+          openQuestModal(lvl, q);
+        }));
+        return;
+      }
+
+      const introHtml = `
+        <div class="dialogue-box">
+          ${portraitSvg(q.speaker, 64)}
+          <div>
+            <div class="speaker-name">${q.speaker === "navi" ? "Navi" : lvl.bossName}</div>
+            <p>${q.intro}</p>
+          </div>
+        </div>
+      `;
+
+      if (q.type === "saria") {
+        const notes = [
+          { label: "Fa", freq: 349.23 }, { label: "La", freq: 440.00 },
+          { label: "Si", freq: 493.88 }, { label: "Do", freq: 523.25 }, { label: "Re", freq: 587.33 }
+        ];
+        const target = [0, 1, 2, 0, 1, 2];
+        let input = [];
+        openModal(`${introHtml}<div class="game-area"><button class="btn btn-gold" id="play-saria">🎵 Escuchar canción de Saria</button><div class="ocarina-grid" id="ocarina"></div><p id="saria-msg" style="margin-top:10px;font-size:0.88rem;"></p></div>`);
+        const playSeq = () => {
+          input = [];
+          target.forEach((n, i) => {
+            playTone(notes[n].freq, 0.24, i * 0.32);
+            const b = document.querySelector(`[data-note="${n}"]`);
+            if (b) {
+              setTimeout(() => b.classList.add("active"), i * 320);
+              setTimeout(() => b.classList.remove("active"), i * 320 + 220);
+            }
+          });
+        };
+        document.getElementById("play-saria").addEventListener("click", playSeq);
+        const oca = document.getElementById("ocarina");
+        notes.forEach((n, idx) => {
+          const b = document.createElement("button");
+          b.className = "note-btn"; b.dataset.note = idx; b.textContent = n.label;
+          b.addEventListener("click", () => {
+            playTone(n.freq, 0.22);
+            input.push(idx);
+            const pos = input.length - 1;
+            if (input[pos] !== target[pos]) {
+              document.getElementById("saria-msg").textContent = "Nota equivocada, ¡intenta de nuevo!";
+              damageHeart(() => openQuestModal(lvl, q));
+              input = [];
+              return;
+            }
+            if (input.length === target.length) completeQuest(lvl, q);
+          });
+          oca.appendChild(b);
+        });
+        setTimeout(playSeq, 250);
+        return;
+      }
+
+      if (q.type === "ingredients") {
+        let caught = 0;
+        openModal(`${introHtml}<div class="game-area"><p>Ingredientes: <strong id="ing-c">0</strong> / 6</p><div class="catch-arena" id="arena"></div></div>`);
+        const arena = document.getElementById("arena");
+        window._gameInterval = setInterval(() => {
+          if (!backdrop.classList.contains("active")) return clearInterval(window._gameInterval);
+          const isBomb = Math.random() < 0.28;
+          const items = ["🍓", "🧀", "🍫", "🍯", "🥑"];
+          const el = document.createElement("button");
+          el.className = "falling-item";
+          el.textContent = isBomb ? "💣" : items[Math.floor(Math.random() * items.length)];
+          el.style.left = `${12 + Math.random() * 76}%`;
+          el.style.top = `${16 + Math.random() * 68}%`;
+          el.addEventListener("click", () => {
+            el.remove();
+            if (isBomb) damageHeart(() => openQuestModal(lvl, q));
+            else {
+              caught++;
+              const c = document.getElementById("ing-c");
+              if (c) c.textContent = caught;
+              if (caught >= 6) completeQuest(lvl, q);
+            }
+          });
+          arena.appendChild(el);
+          setTimeout(() => el.remove(), 1450);
+        }, 620);
+        return;
+      }
+
+      if (q.type === "force") {
+        let hits = 0, pos = 0, dir = 1;
+        openModal(`${introHtml}<div class="game-area"><p>Aciertos: <strong id="fh">0</strong> / 3</p><div class="force-bar"><div class="force-zone"></div><div class="force-cursor" id="fc"></div></div><button class="btn btn-gold" id="sf">¡Detener!</button></div>`);
+        const cur = document.getElementById("fc");
+        window._gameInterval = setInterval(() => {
+          pos += dir * 3.2;
+          if (pos >= 94 || pos <= 0) dir *= -1;
+          if (cur) cur.style.left = `${pos}%`;
+        }, 20);
+        document.getElementById("sf").addEventListener("click", () => {
+          if (pos >= 36 && pos <= 60) {
+            hits++; document.getElementById("fh").textContent = hits; playTone(784, 0.14);
+            if (hits >= 3) completeQuest(lvl, q);
+          } else damageHeart(() => openQuestModal(lvl, q));
+        });
+        return;
+      }
+
+      if (q.type === "memory") {
+        const relics = ["triforce", "shield", "sword", "ocarina"];
+        const deck = [...relics, ...relics, "heart"].sort(() => Math.random() - 0.5);
+        let first = null, matched = 0;
+        openModal(`${introHtml}<div class="game-area"><div class="memory-grid-3x3" id="mgrid"></div></div>`);
+        const grid = document.getElementById("mgrid");
+        deck.forEach((rel) => {
+          const b = document.createElement("button");
+          b.className = "mem-card"; b.dataset.rel = rel; b.innerHTML = rupeeSvg("blue", 26);
+          b.addEventListener("click", () => {
+            if (b.classList.contains("matched") || b === first) return;
+            b.innerHTML = portraitSvg(rel === "triforce" ? "zelda" : rel === "ocarina" ? "navi" : "link", 44);
+            b.classList.add("revealed");
+            if (!first) first = b;
+            else if (first.dataset.rel === b.dataset.rel) {
+              first.classList.add("matched"); b.classList.add("matched");
+              matched++; first = null;
+              if (matched >= 4) completeQuest(lvl, q);
+            } else {
+              const prev = first; first = null;
+              damageHeart(() => openQuestModal(lvl, q));
+              setTimeout(() => {
+                prev.innerHTML = rupeeSvg("blue", 26); b.innerHTML = rupeeSvg("blue", 26);
+                prev.classList.remove("revealed"); b.classList.remove("revealed");
+              }, 550);
+            }
+          });
+          grid.appendChild(b);
+        });
+        return;
+      }
+
+      if (q.type === "timeline") {
+        const shuffled = [...TIMELINE_EVENTS].sort(() => Math.random() - 0.5);
+        let step = 0;
+        openModal(`${introHtml}<div class="game-area"><p style="margin-bottom:8px;">Toca los momentos en orden cronológico:</p><div id="tlist" style="display:grid;gap:8px;"></div></div>`);
+        const list = document.getElementById("tlist");
+        shuffled.forEach((ev) => {
+          const b = document.createElement("button");
+          b.className = "btn"; b.textContent = ev.label;
+          b.addEventListener("click", () => {
+            if (TIMELINE_EVENTS[step].id === ev.id) {
+              b.disabled = true; b.style.borderColor = "var(--emerald)"; step++;
+              if (step === 4) completeQuest(lvl, q);
+            } else damageHeart(() => openQuestModal(lvl, q));
+          });
+          list.appendChild(b);
+        });
+        return;
+      }
+
+      if (q.type === "triforce") {
+        const angles = [90, 180, 270];
+        openModal(`${introHtml}<div class="game-area"><p style="margin-bottom:10px;">Gira cada fragmento hasta 0°:</p><div id="tbox" style="display:grid;gap:8px;"></div></div>`);
+        const box = document.getElementById("tbox");
+        angles.forEach((ang, idx) => {
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+          row.innerHTML = `<span>Fragmento ${idx + 1}: <strong id="ang-${idx}">${ang}°</strong></span><button class="btn">Girar 90°</button>`;
+          row.querySelector("button").addEventListener("click", () => {
+            angles[idx] = (angles[idx] + 90) % 360;
+            document.getElementById(`ang-${idx}`).textContent = `${angles[idx]}°`;
+            if (angles.every((a) => a === 0)) completeQuest(lvl, q);
+          });
+          box.appendChild(row);
+        });
+        return;
+      }
+
+      // Jefes interactivos animados (Reina Gibdo y Dark Link)
+      if (q.type === "boss_gibdo" || q.type === "boss_darklink") {
+        let hp = 4, bossX = 50, heroX = 50, vulnerable = false;
+        const isGibdo = q.type === "boss_gibdo";
+        openModal(`
+          ${introHtml}
+          <div class="boss-stage" id="bstage">
+            <div class="boss-actor shielded" id="bactor">${portraitSvg(lvl.bossId, 76)}</div>
+            <div class="hero-actor" id="hactor">${portraitSvg("link", 68)}</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span>HP de ${lvl.bossName}: <strong id="bhp">${hp}</strong></span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn" id="move-l">◀</button>
+              <button class="btn" id="move-r">▶</button>
+              <button class="btn btn-gold" id="atk-btn">⚔️ Golpear</button>
+            </div>
+          </div>
+        `);
+        const bActor = document.getElementById("bactor");
+        const hActor = document.getElementById("hactor");
+        const stage = document.getElementById("bstage");
+
+        const setPos = () => {
+          bActor.style.left = `${bossX}%`;
+          hActor.style.left = `${heroX}%`;
+        };
+        setPos();
+
+        document.getElementById("move-l").addEventListener("click", () => { heroX = Math.max(15, heroX - 18); setPos(); });
+        document.getElementById("move-r").addEventListener("click", () => { heroX = Math.min(85, heroX + 18); setPos(); });
+
+        window._gameInterval = setInterval(() => {
+          if (!backdrop.classList.contains("active")) return clearInterval(window._gameInterval);
+          bossX = 20 + Math.random() * 60;
+          vulnerable = Math.random() < 0.55;
+          bActor.className = `boss-actor ${vulnerable ? "vulnerable" : "shielded"}`;
+          setPos();
+
+          // Proyectil de ataque
+          const hz = document.createElement("div");
+          hz.className = "boss-hazard";
+          hz.style.left = `${bossX}%`;
+          stage.appendChild(hz);
+          setTimeout(() => {
+            if (Math.abs(bossX - heroX) < 16 && !vulnerable) {
+              damageHeart(() => openQuestModal(lvl, q));
+            }
+            hz.remove();
+          }, 820);
+        }, 1350);
+
+        document.getElementById("atk-btn").addEventListener("click", () => {
+          if (Math.abs(bossX - heroX) > 26 || !vulnerable) {
+            showToast(isGibdo ? "¡Espera a que baje su escudo!" : "¡Acércate cuando abra guardia!");
+            return;
+          }
+          hp--;
+          document.getElementById("bhp").textContent = hp;
+          playTone(680, 0.14);
+          if (hp <= 0) completeQuest(lvl, q);
+        });
+        return;
+      }
+
+      // Bongo Bongo en 3 rounds interactivos
+      if (q.type === "boss_bongobongo") {
+        let round = 1, heroX = 50;
+        openModal(`
+          ${introHtml}
+          <div class="boss-stage" id="bbstage">
+            <div class="boss-actor" id="bbactor" style="left:50%;">${portraitSvg("bongobongo", 82)}</div>
+            <div class="hero-actor" id="bbhero" style="left:50%;">${portraitSvg("link", 68)}</div>
+          </div>
+          <div class="game-area" style="text-align:center;">
+            <strong id="bb-title">Round 1 / 3 • Ritmo del Tambor</strong>
+            <p id="bb-msg" style="margin:6px 0 10px;">Toca el tambor cuando brille en dorado.</p>
+            <button class="btn btn-gold" id="bb-btn">🥁 Golpear al ritmo</button>
+          </div>
+        `);
+        const btn = document.getElementById("bb-btn");
+        const title = document.getElementById("bb-title");
+        const msg = document.getElementById("bb-msg");
+        const bbHero = document.getElementById("bbhero");
+
+        btn.addEventListener("click", () => {
+          if (round === 1) {
+            playTone(440, 0.18); playTone(587, 0.22, 0.12);
+            round = 2;
+            title.textContent = "Round 2 / 3 • Esquive Sónico";
+            msg.textContent = "Rueda a un lado para esquivar la onda de Bongo Bongo.";
+            btn.textContent = "🛡️ Esquivar onda";
+            heroX = 22; bbHero.style.left = `${heroX}%`;
+          } else if (round === 2) {
+            playTone(660, 0.2);
+            round = 3;
+            title.textContent = "Round 3 / 3 • Golpe Final";
+            msg.textContent = "¡Desata el golpe definitivo de la Espada Maestra!";
+            btn.textContent = "⚡ Golpe final";
+            heroX = 50; bbHero.style.left = `${heroX}%`;
+          } else {
+            completeQuest(lvl, q);
+          }
+        });
+      }
+    }
+
+    function openInventoryModal() {
+      const cluesHtml = state.clues.length
+        ? state.clues.map((c) => `<div class="inv-item"><strong>Nivel ${c.level}:</strong> ${c.text}</div>`).join("")
+        : `<p style="color:var(--muted);">Aún no has canjeado pistas.</p>`;
+      const prizesHtml = state.prizes.length
+        ? state.prizes.map((p) => `<div class="inv-item"><strong>${p.title}</strong><br><span style="font-size:0.86rem;">${p.detail}</span></div>`).join("")
+        : `<p style="color:var(--muted);">Aún no has desbloqueado premios.</p>`;
+
+      openModal(`
+        <h2 class="title-font" style="color:var(--gold-light);margin-bottom:8px;">🎒 Inventario de Mamo</h2>
+        <button class="btn" id="inv-shop-btn" style="margin-bottom:10px;">❤️ Abrir tienda de corazones (300 rupias)</button>
+        <h3 style="font-size:0.95rem;">Pistas</h3>
+        <div class="inv-list">${cluesHtml}</div>
+        <h3 style="font-size:0.95rem;margin-top:12px;">Premios</h3>
+        <div class="inv-list">${prizesHtml}</div>
+      `);
+      document.getElementById("inv-shop-btn").addEventListener("click", openHeartShopModal);
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById("confetti-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+      const colors = ["#d4af37", "#f6e294", "#e63950", "#ffffff", "#2ecc71"];
+      const parts = Array.from({ length: 140 }, (_, i) => ({
+        x: i % 2 === 0 ? 20 : canvas.width - 20,
+        y: canvas.height - 10,
+        vx: i % 2 === 0 ? (Math.random() * 9 + 3) : -(Math.random() * 9 + 3),
+        vy: -(Math.random() * 14 + 9),
+        size: Math.random() * 7 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vr: (Math.random() - 0.5) * 12,
+        g: 0.28
+      }));
+      let f = 0;
+      const tick = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        parts.forEach((p) => {
+          p.x += p.vx; p.y += p.vy; p.vy += p.g; p.rot += p.vr;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
+        });
+        if (++f < 180) requestAnimationFrame(tick);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      };
+      tick();
+    }
+
+    function openCeremonyModal() {
+      playEpicCeremonyFanfare();
+      launchConfetti();
+      openModal(`
+        <div style="text-align:center;">
+          <div class="speaker-name">✨ Ceremonia Final ✨</div>
+          <h2 class="title-font" style="color:var(--gold-light);margin-bottom:10px;">¡Lo lograste, Mamo!</h2>
+          <div style="display:flex;justify-content:center;gap:14px;margin:10px 0;">
+            ${portraitSvg("zelda", 76)}
+            ${portraitSvg("navi", 54)}
+            ${portraitSvg("link", 76)}
+          </div>
+          <div class="dialogue-box" style="text-align:left;">
+            <div>
+              <div class="speaker-name">Princesa Zelda</div>
+              <p>"Has superado cada sombra, Mamo, y lo hiciste con nobleza. Recibe este portal dorado: nuestra crónica completa te espera en el Wrapped."</p>
+            </div>
+          </div>
+          <p style="margin:8px 0;">Rupias: <strong>${state.rupees}</strong> • Pistas: <strong>${state.clues.length}</strong> • Premios: <strong>${state.prizes.length}</strong></p>
+          <a class="btn btn-gold" href="${WRAP_URL}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;margin-top:8px;">
+            🎁 Abrir nuestro Wrapped
+          </a>
+        </div>
+      `);
+    }
+
+    document.getElementById("btn-welcome").addEventListener("click", openWelcomeModal);
+    document.getElementById("btn-heart-shop").addEventListener("click", openHeartShopModal);
+    document.getElementById("btn-inventory").addEventListener("click", openInventoryModal);
+    document.getElementById("btn-ceremony").addEventListener("click", openCeremonyModal);
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      if (!isPreviewMode) localStorage.removeItem(STORAGE_KEY);
+      state = defaultState();
+      activeLevelIndex = 0;
+      renderHUD(); renderLevelTabs(); renderQuests();
+      showToast("Partida reiniciada");
+    });
+
+    renderHUD();
+    renderLevelTabs();
+    renderQuests();
+    requestAnimationFrame(drawWorld);
+  </script>
+</body>
+</html>
