@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Castillo de Hyrule - Salón Real</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0;
+      background: #0d0b14;
+      color: #f4eedc;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      touch-action: none;
+    }
+    canvas {
+      border: 3px solid #c9a45c;
+      border-radius: 10px;
+      background: #1b1824;
+      image-rendering: pixelated;
+      width: min(98vw, calc(86dvh * (432 / 336)));
+      height: min(86dvh, calc(98vw * (336 / 432)));
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
+    }
+    #dialogo {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 520px);
+      background: rgba(16, 14, 24, 0.94);
+      border: 2px solid #d4af64;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: clamp(12px, 2.2vw, 15px);
+      line-height: 1.38;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      z-index: 10;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+    #dialogo.activo { opacity: 1; }
+    #dialogo strong { color: #7ce8ff; }
+
+    /* Joystick virtual */
+    #joystick-base {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(212, 175, 100, 0.75);
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    #joystick-bola {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffe6a8, #c99b44);
+      border: 2px solid #fff3cf;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      transform: translate(0, 0);
+    }
+    #tip {
+      position: fixed;
+      bottom: 14px;
+      right: 16px;
+      font-size: 12px;
+      opacity: 0.7;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="dialogo"></div>
+  <canvas id="juego" width="432" height="336"></canvas>
+
+  <div id="joystick-base">
+    <div id="joystick-bola"></div>
+  </div>
+  <div id="tip">Usa el joystick o WASD/flechas</div>
+
+  <script>
+    const canvas = document.getElementById("juego");
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+
+    const dialogoEl = document.getElementById("dialogo");
+    const TILE = 48;
+    const COLS = 9;
+    const ROWS = 7;
+
+    // Recursos PNG en /archivos/ (sin muros sueltos ni baldosas repetidas)
+    const ARCHIVOS = {
+      columna: "archivos/castillo_columna_frente.png",
+      puertaCerrada: "archivos/castillo_puerta_cerrada.png",
+      puertaAbierta: "archivos/castillo_puerta_abierta.png",
+
+      zeldaFrente: "archivos/zelda_frente.png",
+
+      link_frente: "archivos/Link_frente.png",
+      link_atras: "archivos/Link_atras.png",
+      link_izq1: "archivos/Link_izq1.png",
+      link_izq2: "archivos/Link_izq2.png",
+      link_izq3: "archivos/Link_izq3.png",
+      link_derecha1: "archivos/Link_derecha1.png",
+      link_derecha2: "archivos/Link_derecha2.png",
+      link_derecha3: "archivos/Link_derecha3.png",
+    };
+
+    const imgs = {};
+    Object.entries(ARCHIVOS).forEach(([clave, ruta]) => {
+      const img = new Image();
+      img.src = ruta;
+      imgs[clave] = img;
+    });
+
+    const COLUMNAS = [
+      { c: 2, f: 2 },
+      { c: 6, f: 2 },
+      { c: 2, f: 4 },
+      { c: 6, f: 4 },
+    ];
+
+    let puertaAbierta = false;
+    let naviConLink = false;
+    let saludoMostrado = false;
+
+    const link = {
+      x: 4 * TILE + TILE / 2,
+      y: 5 * TILE + TILE / 2,
+      r: 13,
+      speed: 140,
+      spriteKey: "link_atras",
+      walkPhase: 0,
+      moving: false,
+    };
+
+    const zelda = {
+      x: 4 * TILE + TILE / 2,
+      y: 1.5 * TILE + TILE / 2,
+      r: 16,
+    };
+
+    const navi = {
+      x: zelda.x + 22,
+      y: zelda.y - 14,
+    };
+    const particulasNavi = [];
+    let t = 0;
+
+    // Controles teclado
+    const keys = {};
+    window.addEventListener("keydown", (e) => (keys[e.key.toLowerCase()] = true));
+    window.addEventListener("keyup", (e) => (keys[e.key.toLowerCase()] = false));
+
+    // Joystick virtual
+    const joyBase = document.getElementById("joystick-base");
+    const joyBola = document.getElementById("joystick-bola");
+    const joyInput = { x: 0, y: 0 };
+    let joyActivo = false;
+    let joyId = null;
+    const MAX_DIST = 34;
+
+    function actualizarJoystick(clientX, clientY) {
+      const rect = joyBase.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > MAX_DIST) {
+        dx = (dx / dist) * MAX_DIST;
+        dy = (dy / dist) * MAX_DIST;
+      }
+      joyBola.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyInput.x = dx / MAX_DIST;
+      joyInput.y = dy / MAX_DIST;
+    }
+
+    joyBase.addEventListener("pointerdown", (e) => {
+      joyActivo = true;
+      joyId = e.pointerId;
+      joyBase.setPointerCapture(e.pointerId);
+      actualizarJoystick(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener("pointermove", (e) => {
+      if (!joyActivo || e.pointerId !== joyId) return;
+      actualizarJoystick(e.clientX, e.clientY);
+    });
+    const soltarJoystick = (e) => {
+      if (e.pointerId !== joyId) return;
+      joyActivo = false;
+      joyId = null;
+      joyInput.x = 0;
+      joyInput.y = 0;
+      joyBola.style.transform = "translate(0, 0)";
+    };
+    joyBase.addEventListener("pointerup", soltarJoystick);
+    joyBase.addEventListener("pointercancel", soltarJoystick);
+
+    function elegirSpriteLink(vx, vy) {
+      const angulo = Math.atan2(vy, vx) * (180 / Math.PI);
+      if (angulo >= -22.5 && angulo < 22.5) return "link_derecha2";
+      if (angulo >= 22.5 && angulo < 67.5) return "link_derecha1";
+      if (angulo >= 67.5 && angulo < 112.5) return "link_frente";
+      if (angulo >= 112.5 && angulo < 157.5) return "link_izq1";
+      if (angulo >= 157.5 || angulo < -157.5) return "link_izq2";
+      if (angulo >= -157.5 && angulo < -112.5) return "link_izq3";
+      if (angulo >= -112.5 && angulo < -67.5) return "link_atras";
+      return "link_derecha3";
+    }
+
+    function esColumna(col, fila) {
+      return COLUMNAS.some((k) => k.c === col && k.f === fila);
+    }
+
+    function esSolido(col, fila) {
+      if (col <= 0 || col >= COLS - 1 || fila >= ROWS - 1) return true;
+      if (fila <= 0) {
+        return !(col === 4 && puertaAbierta);
+      }
+      if (esColumna(col, fila)) return true;
+      return false;
+    }
+
+    function chocaConZelda(nx, ny, r) {
+      return Math.hypot(nx - zelda.x, ny - zelda.y) < r + zelda.r;
+    }
+
+    function hayColision(nx, ny, r) {
+      if (chocaConZelda(nx, ny, r)) return true;
+      const puntos = [
+        [nx - r, ny - r], [nx + r, ny - r],
+        [nx - r, ny + r], [nx + r, ny + r],
+      ];
+      return puntos.some(([px, py]) => esSolido(Math.floor(px / TILE), Math.floor(py / TILE)));
+    }
+
+    function imgLista(img) {
+      return img && img.complete && img.naturalWidth > 0;
+    }
+
+    function dibujarSuelo() {
+      const x0 = TILE;
+      const y0 = TILE;
+      const w = (COLS - 2) * TILE;
+      const h = (ROWS - 2) * TILE;
+
+      // Suelo crema limpio y continuo (sin baldosas repetidas que saturen)
+      const grad = ctx.createLinearGradient(0, y0, 0, y0 + h);
+      grad.addColorStop(0, "#d8cbb2");
+      grad.addColorStop(1, "#c7b89c");
+      ctx.fillStyle = grad;
+      ctx.fillRect(x0, y0, w, h);
+
+      // División suave de losas grandes
+      ctx.strokeStyle = "rgba(92, 74, 52, 0.16)";
+      ctx.lineWidth = 1;
+      for (let c = 1; c <= COLS - 1; c++) {
+        ctx.beginPath();
+        ctx.moveTo(c * TILE, y0);
+        ctx.lineTo(c * TILE, y0 + h);
+        ctx.stroke();
+      }
+      for (let f = 1; f <= ROWS - 1; f++) {
+        ctx.beginPath();
+        ctx.moveTo(x0, f * TILE);
+        ctx.lineTo(x0 + w, f * TILE);
+        ctx.stroke();
+      }
+
+      // Alfombra roja central
+      const alfW = 54;
+      const alfX = canvas.width / 2 - alfW / 2;
+      ctx.fillStyle = "#7d1f2d";
+      ctx.fillRect(alfX, TILE, alfW, h);
+      ctx.fillStyle = "#d4af64";
+      ctx.fillRect(alfX, TILE, 3, h);
+      ctx.fillRect(alfX + alfW - 3, TILE, 3, h);
+      ctx.fillStyle = "#9b2939";
+      ctx.fillRect(alfX + 8, TILE, alfW - 16, h);
+
+      // Sombras interiores pegadas a las 4 paredes
+      const sN = ctx.createLinearGradient(0, y0, 0, y0 + 22);
+      sN.addColorStop(0, "rgba(0,0,0,0.45)");
+      sN.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = sN;
+      ctx.fillRect(x0, y0, w, 22);
+
+      const sS = ctx.createLinearGradient(0, y0 + h, 0, y0 + h - 14);
+      sS.addColorStop(0, "rgba(0,0,0,0.30)");
+      sS.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = sS;
+      ctx.fillRect(x0, y0 + h - 14, w, 14);
+
+      const sO = ctx.createLinearGradient(x0, 0, x0 + 16, 0);
+      sO.addColorStop(0, "rgba(0,0,0,0.34)");
+      sO.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = sO;
+      ctx.fillRect(x0, y0, 16, h);
+
+      const sE = ctx.createLinearGradient(x0 + w, 0, x0 + w - 16, 0);
+      sE.addColorStop(0, "rgba(0,0,0,0.34)");
+      sE.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = sE;
+      ctx.fillRect(x0 + w - 16, y0, 16, h);
+    }
+
+    function dibujarParedes() {
+      const W = canvas.width;
+      const H = canvas.height;
+
+      // 4 paredes de ladrillos grises
+      ctx.fillStyle = "#484457";
+      ctx.fillRect(0, 0, W, TILE);
+      ctx.fillRect(0, H - TILE, W, TILE);
+      ctx.fillRect(0, 0, TILE, H);
+      ctx.fillRect(W - TILE, 0, TILE, H);
+
+      ctx.fillStyle = "#565169";
+      for (let x = 0; x < W; x += 24) {
+        ctx.fillRect(x + 1, 10, 22, 12);
+        ctx.fillRect(x + 12, 24, 22, 12);
+
+        const sy = H - TILE;
+        ctx.fillRect(x + 1, sy + 10, 22, 12);
+        ctx.fillRect(x + 12, sy + 24, 22, 12);
+      }
+      for (let y = TILE; y < H - TILE; y += 24) {
+        ctx.fillRect(10, y + 1, 12, 22);
+        ctx.fillRect(24, y + 12, 12, 22);
+
+        const ex = W - TILE;
+        ctx.fillRect(ex + 10, y + 1, 12, 22);
+        ctx.fillRect(ex + 24, y + 12, 12, 22);
+      }
+
+      // Bordes exteriores oscuros
+      ctx.fillStyle = "#2d2a38";
+      ctx.fillRect(0, 0, W, 8);
+      ctx.fillRect(0, H - 8, W, 8);
+      ctx.fillRect(0, 0, 8, H);
+      ctx.fillRect(W - 8, 0, 8, H);
+
+      // Moldura dorada interior del salón
+      ctx.strokeStyle = "#b89652";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(TILE - 1, TILE - 1, (COLS - 2) * TILE + 2, (ROWS - 2) * TILE + 2);
+
+      // Antorchas en pared norte
+      const antorchasX = [2.5 * TILE, 6.5 * TILE];
+      antorchasX.forEach((ax) => {
+        const flicker = Math.sin(t * 10 + ax) * 2;
+        ctx.fillStyle = "#3a2c24";
+        ctx.fillRect(ax - 3, 24, 6, 12);
+        const halo = ctx.createRadialGradient(ax, 22, 1, ax, 22, 26 + flicker);
+        halo.addColorStop(0, "rgba(255, 220, 120, 0.7)");
+        halo.addColorStop(0.5, "rgba(255, 130, 40, 0.25)");
+        halo.addColorStop(1, "rgba(255, 120, 20, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(ax, 22, 26 + flicker, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffe680";
+        ctx.fillRect(ax - 2, 18 - (flicker > 0 ? 1 : 0), 4, 6);
+      });
+
+      // Puerta central alineada al ancho del pasillo rojo (54 px) y sin recuadro negro
+      const alfW = 54;
+      const px = canvas.width / 2 - alfW / 2;
+      const py = 2;
+      const ph = TILE - 2;
+
+      const puertaImg = puertaAbierta ? imgs.puertaAbierta : imgs.puertaCerrada;
+      if (imgLista(puertaImg)) {
+        const padX = Math.round(puertaImg.naturalWidth * 0.14);
+        const padY = Math.round(puertaImg.naturalHeight * 0.08);
+        const sw = Math.max(1, puertaImg.naturalWidth - padX * 2);
+        const sh = Math.max(1, puertaImg.naturalHeight - padY * 2);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(px, py, alfW, ph);
+        ctx.clip();
+        ctx.globalCompositeOperation = "multiply";
+        ctx.drawImage(puertaImg, padX, padY, sw, sh, px, py, alfW, ph);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = puertaAbierta ? "#231a24" : "#6c3939";
+        ctx.fillRect(px, py, alfW, ph);
+      }
+    }
+
+    function dibujarColumnas() {
+      COLUMNAS.forEach(({ c, f }) => {
+        const x = c * TILE;
+        const y = f * TILE;
+        ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+        ctx.beginPath();
+        ctx.ellipse(x + TILE / 2, y + TILE - 4, 15, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (imgLista(imgs.columna)) {
+          ctx.drawImage(imgs.columna, x, y, TILE, TILE);
+        } else {
+          ctx.fillStyle = "#a48e68";
+          ctx.fillRect(x + 8, y + 4, TILE - 16, TILE - 8);
+        }
+      });
+    }
+
+    function dibujarLinkAnimado() {
+      const bob = link.moving ? Math.abs(Math.sin(link.walkPhase * 12)) * -3.5 : 0;
+      const tilt = link.moving ? Math.sin(link.walkPhase * 12) * 0.05 : 0;
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(link.x, link.y + 18, 11, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(link.x, link.y + bob);
+      ctx.rotate(tilt);
+
+      const sprite = imgs[link.spriteKey] || imgs.link_frente;
+      if (imgLista(sprite)) {
+        ctx.drawImage(sprite, -TILE / 2, -TILE / 2, TILE, TILE);
+      } else {
+        ctx.fillStyle = "#46a856";
+        ctx.fillRect(-14, -18, 28, 36);
+      }
+      ctx.restore();
+    }
+
+    function dibujarZelda() {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(zelda.x, zelda.y + 18, 11, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (imgLista(imgs.zeldaFrente)) {
+        ctx.drawImage(imgs.zeldaFrente, zelda.x - TILE / 2, zelda.y - TILE / 2, TILE, TILE);
+      } else {
+        ctx.fillStyle = "#e58fb8";
+        ctx.fillRect(zelda.x - 14, zelda.y - 18, 28, 36);
+      }
+    }
+
+    function dibujarNavi(dt) {
+      const objetivo = naviConLink ? link : zelda;
+      const targetX = objetivo.x + (naviConLink ? -20 : 22) + Math.cos(t * 2.4) * 6;
+      const targetY = objetivo.y - 16 + Math.sin(t * 3.6) * 5;
+      navi.x += (targetX - navi.x) * Math.min(1, dt * 5);
+      navi.y += (targetY - navi.y) * Math.min(1, dt * 5);
+
+      if (Math.random() < 0.25) {
+        particulasNavi.push({ x: navi.x, y: navi.y, vida: 0.45, max: 0.45 });
+      }
+      for (let i = particulasNavi.length - 1; i >= 0; i--) {
+        const p = particulasNavi[i];
+        p.vida -= dt;
+        p.y -= 8 * dt;
+        if (p.vida <= 0) { particulasNavi.splice(i, 1); continue; }
+        ctx.fillStyle = `rgba(150, 240, 255, ${p.vida / p.max * 0.7})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const glow = ctx.createRadialGradient(navi.x, navi.y, 1, navi.x, navi.y, 8);
+      glow.addColorStop(0, "rgba(255, 255, 255, 1)");
+      glow.addColorStop(0.45, "rgba(110, 232, 255, 0.85)");
+      glow.addColorStop(1, "rgba(110, 232, 255, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(navi.x, navi.y, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function mostrarDialogo(html) {
+      dialogoEl.innerHTML = html;
+      dialogoEl.classList.add("activo");
+    }
+
+    let ultimoTiempo = performance.now();
+
+    function loop(ahora) {
+      const dt = Math.min((ahora - ultimoTiempo) / 1000, 0.05);
+      ultimoTiempo = ahora;
+      t += dt;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      let vx = joyInput.x;
+      let vy = joyInput.y;
+      if (keys["arrowleft"] || keys["a"]) vx -= 1;
+      if (keys["arrowright"] || keys["d"]) vx += 1;
+      if (keys["arrowup"] || keys["w"]) vy -= 1;
+      if (keys["arrowdown"] || keys["s"]) vy += 1;
+
+      const mag = Math.hypot(vx, vy);
+      if (mag > 1) { vx /= mag; vy /= mag; }
+
+      link.moving = mag > 0.08;
+      if (link.moving) {
+        link.walkPhase += dt;
+        link.spriteKey = elegirSpriteLink(vx, vy);
+      }
+
+      const nextX = link.x + vx * link.speed * dt;
+      const nextY = link.y + vy * link.speed * dt;
+      if (!hayColision(nextX, link.y, link.r)) link.x = nextX;
+      if (!hayColision(link.x, nextY, link.r)) link.y = nextY;
+
+      const distZelda = Math.hypot(link.x - zelda.x, link.y - zelda.y);
+      if (distZelda < 76) {
+        if (!saludoMostrado) {
+          saludoMostrado = true;
+          puertaAbierta = true;
+          naviConLink = true;
+        }
+        mostrarDialogo(
+          "<strong>Zelda:</strong> ¡Bienvenido al Castillo de Hyrule! Ella es <strong>Navi</strong>; " +
+          "te acompañará y guiará en tus aventuras. La puerta ya está abierta."
+        );
+      }
+
+      dibujarSuelo();
+      dibujarParedes();
+      dibujarColumnas();
+      dibujarZelda();
+      dibujarLinkAnimado();
+      dibujarNavi(dt);
+
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
