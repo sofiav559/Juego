@@ -107,7 +107,6 @@
     const COLS = 9;
     const ROWS = 7;
 
-    // Archivos en /archivos/
     const ARCHIVOS = {
       baldosa: "archivos/castillo_baldosa.jpg",
       columna: "archivos/castillo_columna.jpg",
@@ -124,7 +123,6 @@
       imgs[clave] = img;
     });
 
-    // Posición de las 4 columnas interiores
     const COLUMNAS = [
       { c: 2, f: 2 },
       { c: 6, f: 2 },
@@ -149,6 +147,7 @@
     const zelda = {
       x: 4 * TILE + TILE / 2,
       y: 1.5 * TILE + TILE / 2,
+      r: 16,
     };
 
     const navi = {
@@ -158,12 +157,10 @@
     const particulasNavi = [];
     let t = 0;
 
-    // Controles teclado
     const keys = {};
     window.addEventListener("keydown", (e) => (keys[e.key.toLowerCase()] = true));
     window.addEventListener("keyup", (e) => (keys[e.key.toLowerCase()] = false));
 
-    // Joystick virtual
     const joyBase = document.getElementById("joystick-base");
     const joyBola = document.getElementById("joystick-bola");
     const joyInput = { x: 0, y: 0 };
@@ -221,7 +218,12 @@
       return false;
     }
 
+    function chocaConZelda(nx, ny, r) {
+      return Math.hypot(nx - zelda.x, ny - zelda.y) < r + zelda.r;
+    }
+
     function hayColision(nx, ny, r) {
+      if (chocaConZelda(nx, ny, r)) return true;
       const puntos = [
         [nx - r, ny - r], [nx + r, ny - r],
         [nx - r, ny + r], [nx + r, ny + r],
@@ -239,23 +241,46 @@
       const w = (COLS - 2) * TILE;
       const h = (ROWS - 2) * TILE;
 
-      // Relleno base con tus baldosas
+      // Base continua de piedra crema (elimina huecos negros entre baldosas)
+      ctx.fillStyle = "#c8b99d";
+      ctx.fillRect(x0, y0, w, h);
+
+      // Baldosas recortando un pequeño borde si lo traen, y encajadas sin huecos
+      const img = imgs.baldosa;
       for (let f = 1; f < ROWS - 1; f++) {
         for (let c = 1; c < COLS - 1; c++) {
-          if (imgLista(imgs.baldosa)) {
-            ctx.drawImage(imgs.baldosa, c * TILE, f * TILE, TILE, TILE);
+          const dx = c * TILE;
+          const dy = f * TILE;
+          if (imgLista(img)) {
+            const padX = Math.round(img.naturalWidth * 0.08);
+            const padY = Math.round(img.naturalHeight * 0.08);
+            const sw = Math.max(1, img.naturalWidth - padX * 2);
+            const sh = Math.max(1, img.naturalHeight - padY * 2);
+            ctx.drawImage(img, padX, padY, sw, sh, dx - 1, dy - 1, TILE + 2, TILE + 2);
           } else {
             ctx.fillStyle = (f + c) % 2 ? "#cfc3a9" : "#d9ceb6";
-            ctx.fillRect(c * TILE, f * TILE, TILE, TILE);
+            ctx.fillRect(dx, dy, TILE, TILE);
           }
         }
       }
 
-      // Filtro sutil para unificar tonos de la piedra
-      ctx.fillStyle = "rgba(42, 30, 20, 0.10)";
-      ctx.fillRect(x0, y0, w, h);
+      // Costura sutil uniforme para unificar el piso
+      ctx.strokeStyle = "rgba(85, 68, 48, 0.25)";
+      ctx.lineWidth = 1;
+      for (let c = 1; c <= COLS - 1; c++) {
+        ctx.beginPath();
+        ctx.moveTo(c * TILE, y0);
+        ctx.lineTo(c * TILE, y0 + h);
+        ctx.stroke();
+      }
+      for (let f = 1; f <= ROWS - 1; f++) {
+        ctx.beginPath();
+        ctx.moveTo(x0, f * TILE);
+        ctx.lineTo(x0 + w, f * TILE);
+        ctx.stroke();
+      }
 
-      // Alfombra real central (desde la entrada hasta Zelda)
+      // Alfombra real central
       const alfW = 54;
       const alfX = canvas.width / 2 - alfW / 2;
       ctx.fillStyle = "#7d1f2d";
@@ -266,27 +291,27 @@
       ctx.fillStyle = "#9b2939";
       ctx.fillRect(alfX + 8, TILE, alfW - 16, h);
 
-      // Sombras interiores pegadas a las 4 paredes (da profundidad de cuarto)
+      // Sombras interiores pegadas a las 4 paredes
       const sN = ctx.createLinearGradient(0, y0, 0, y0 + 22);
-      sN.addColorStop(0, "rgba(0,0,0,0.48)");
+      sN.addColorStop(0, "rgba(0,0,0,0.45)");
       sN.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = sN;
       ctx.fillRect(x0, y0, w, 22);
 
       const sS = ctx.createLinearGradient(0, y0 + h, 0, y0 + h - 14);
-      sS.addColorStop(0, "rgba(0,0,0,0.35)");
+      sS.addColorStop(0, "rgba(0,0,0,0.32)");
       sS.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = sS;
       ctx.fillRect(x0, y0 + h - 14, w, 14);
 
       const sO = ctx.createLinearGradient(x0, 0, x0 + 16, 0);
-      sO.addColorStop(0, "rgba(0,0,0,0.38)");
+      sO.addColorStop(0, "rgba(0,0,0,0.35)");
       sO.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = sO;
       ctx.fillRect(x0, y0, 16, h);
 
       const sE = ctx.createLinearGradient(x0 + w, 0, x0 + w - 16, 0);
-      sE.addColorStop(0, "rgba(0,0,0,0.38)");
+      sE.addColorStop(0, "rgba(0,0,0,0.35)");
       sE.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = sE;
       ctx.fillRect(x0 + w - 16, y0, 16, h);
@@ -296,33 +321,47 @@
       const W = canvas.width;
       const H = canvas.height;
 
-      // Base sólida de las 4 paredes de piedra
+      // Base sólida de las 4 paredes
       ctx.fillStyle = "#484457";
-      ctx.fillRect(0, 0, W, TILE);                // Pared Norte
-      ctx.fillRect(0, H - TILE, W, TILE);         // Pared Sur
-      ctx.fillRect(0, 0, TILE, H);                // Pared Oeste
-      ctx.fillRect(W - TILE, 0, TILE, H);         // Pared Este
+      ctx.fillRect(0, 0, W, TILE);
+      ctx.fillRect(0, H - TILE, W, TILE);
+      ctx.fillRect(0, 0, TILE, H);
+      ctx.fillRect(W - TILE, 0, TILE, H);
 
-      // Ladrillos continuos sutiles en pared norte
+      // Ladrillos en pared norte y sur
       ctx.fillStyle = "#565169";
       for (let x = 0; x < W; x += 24) {
         ctx.fillRect(x + 1, 10, 22, 12);
         ctx.fillRect(x + 12, 24, 22, 12);
+
+        const sy = H - TILE;
+        ctx.fillRect(x + 1, sy + 10, 22, 12);
+        ctx.fillRect(x + 12, sy + 24, 22, 12);
       }
 
-      // Cornisa superior y zócalo interior dorado/piedra
-      ctx.fillStyle = "#2d2a38";
-      ctx.fillRect(0, 0, W, 8);                   // Borde exterior norte
-      ctx.fillRect(0, H - 8, W, 8);               // Borde exterior sur
-      ctx.fillRect(0, 0, 8, H);                   // Borde exterior oeste
-      ctx.fillRect(W - 8, 0, 8, H);               // Borde exterior este
+      // Ladrillos en paredes izquierda y derecha
+      for (let y = TILE; y < H - TILE; y += 24) {
+        ctx.fillRect(10, y + 1, 12, 22);
+        ctx.fillRect(24, y + 12, 12, 22);
 
-      // Moldura interior que enmarca el salón
+        const ex = W - TILE;
+        ctx.fillRect(ex + 10, y + 1, 12, 22);
+        ctx.fillRect(ex + 24, y + 12, 12, 22);
+      }
+
+      // Bordes exteriores
+      ctx.fillStyle = "#2d2a38";
+      ctx.fillRect(0, 0, W, 8);
+      ctx.fillRect(0, H - 8, W, 8);
+      ctx.fillRect(0, 0, 8, H);
+      ctx.fillRect(W - 8, 0, 8, H);
+
+      // Moldura dorada interior
       ctx.strokeStyle = "#b89652";
       ctx.lineWidth = 2;
       ctx.strokeRect(TILE - 1, TILE - 1, (COLS - 2) * TILE + 2, (ROWS - 2) * TILE + 2);
 
-      // Antorchas en pared norte (dan vida e iluminación cálida)
+      // Antorchas en pared norte
       const antorchasX = [2.5 * TILE, 6.5 * TILE];
       antorchasX.forEach((ax) => {
         const flicker = Math.sin(t * 10 + ax) * 2;
@@ -340,7 +379,7 @@
         ctx.fillRect(ax - 2, 18 - (flicker > 0 ? 1 : 0), 4, 6);
       });
 
-      // Puerta central en el muro norte (acotada al marco para evitar desbordes)
+      // Puerta central en el muro norte
       const px = 4 * TILE;
       const py = 0;
       ctx.fillStyle = "#1d1a26";
@@ -350,7 +389,7 @@
         ctx.save();
         ctx.beginPath();
         ctx.rect(px, py, TILE, TILE);
-        ctx.clip(); // Evita que cualquier imagen salga de su casilla
+        ctx.clip();
         ctx.drawImage(puertaImg, px, py, TILE, TILE);
         ctx.restore();
       } else {
@@ -366,7 +405,6 @@
       COLUMNAS.forEach(({ c, f }) => {
         const x = c * TILE;
         const y = f * TILE;
-        // Sombra ovalada en la base para anclarla al piso
         ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
         ctx.beginPath();
         ctx.ellipse(x + TILE / 2, y + TILE - 4, 15, 6, 0, 0, Math.PI * 2);
@@ -385,7 +423,6 @@
       const bob = link.moving ? Math.abs(Math.sin(link.walkPhase * 12)) * -3.5 : 0;
       const tilt = link.moving ? Math.sin(link.walkPhase * 12) * 0.06 : 0;
 
-      // Sombra bajo los pies de Link
       ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
       ctx.beginPath();
       ctx.ellipse(link.x, link.y + 18, 11, 5, 0, 0, Math.PI * 2);
@@ -420,7 +457,6 @@
     }
 
     function dibujarNavi(dt) {
-      // Al inicio acompaña a Zelda; después del saludo pasa a seguir a Link
       const objetivo = naviConLink ? link : zelda;
       const targetX = objetivo.x + (naviConLink ? -20 : 22) + Math.cos(t * 2.4) * 6;
       const targetY = objetivo.y - 16 + Math.sin(t * 3.6) * 5;
@@ -441,7 +477,6 @@
         ctx.fill();
       }
 
-      // Halo fino y delicado (ya no un bloque gigante)
       const glow = ctx.createRadialGradient(navi.x, navi.y, 1, navi.x, navi.y, 8);
       glow.addColorStop(0, "rgba(255, 255, 255, 1)");
       glow.addColorStop(0.45, "rgba(110, 232, 255, 0.85)");
@@ -464,7 +499,6 @@
       ultimoTiempo = ahora;
       t += dt;
 
-      // Limpieza total en cada frame (cero rastros)
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       let vx = joyInput.x;
@@ -492,7 +526,7 @@
       if (!hayColision(nextX, link.y, link.r)) link.x = nextX;
       if (!hayColision(link.x, nextY, link.r)) link.y = nextY;
 
-      // Saludo y traspaso de Navi
+      // Activa el saludo y traspaso de Navi justo al llegar frente a Zelda
       const distZelda = Math.hypot(link.x - zelda.x, link.y - zelda.y);
       if (distZelda < 76) {
         if (!saludoMostrado) {
@@ -506,7 +540,6 @@
         );
       }
 
-      // Render por capas
       dibujarSuelo();
       dibujarParedes();
       dibujarColumnas();
