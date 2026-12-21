@@ -297,9 +297,9 @@
         el.classList.toggle("vacio", idx > estadoJuego.vidas);
       });
       const slots = [
-        ["slot-1", estadoJuego.recompensas.bosque, "🌲", "Bosque"],
-        ["slot-2", estadoJuego.recompensas.santuario, "🏛️", "Santuario"],
-        ["slot-3", estadoJuego.recompensas.templo, "⛩️", "Templo"],
+        ["slot-1", estadoJuego.recompensas.bosque, "🌲", "El Bosque de los hambrientos"],
+        ["slot-2", estadoJuego.recompensas.santuario, "🏛️", "La Forja del Templo"],
+        ["slot-3", estadoJuego.recompensas.templo, "⛩️", "El Santuario del Tiempo"],
       ];
       slots.forEach(([id, ok, icon, nombre]) => {
         const slot = document.getElementById(id);
@@ -390,9 +390,9 @@
 
     // Diálogos paginados de Zelda
     const paginasZelda = [
-      "<strong>Zelda:</strong> ¡Bienvenido al Castillo de Hyrule! Ella es <strong>Navi</strong>; te guiará y te explicará cada reto.",
-      "<strong>Zelda:</strong> Tendrás <strong>3 vidas</strong> por desafío. Si se agotan, toca los corazones para entrar a la <strong>Tienda de Vidas</strong>: compra con rupias o responde preguntas sobre nosotros.",
-      "<strong>Zelda:</strong> Arriba verás tus <strong>rupias</strong> y tu <strong>Inventario</strong>. Deberás superar el <strong>Bosque</strong>, el <strong>Santuario</strong> y el <strong>Templo</strong> para guardar sus recompensas finales.",
+      "<strong>Zelda:</strong> ¡Bienvenido al Castillo de Hyrule! Ella es <strong>Navi</strong>; te guiará en cada paso que des.",
+      "<strong>Zelda:</strong> Tendrás <strong>3 vidas</strong>. Si se agotan, toca los corazones para entrar a la <strong>Tienda de Vidas</strong>: compra con rupias o responde preguntas sobre nosotros.",
+      "<strong>Zelda:</strong> Arriba verás tus <strong>rupias</strong> y tu <strong>Inventario</strong>. Deberás superar el <strong>Bosque de los Hambrientos</strong>, la <strong>Forja del Templo</strong> y el <strong>Santuario del Tiempo</strong> para guardar sus recompensas finales.",
       "<strong>Zelda:</strong> ¡Listo! La puerta ya está abierta para que comiences tu aventura. Camina hasta ella para ir al mapa.",
     ];
     let indiceDialogo = 0;
